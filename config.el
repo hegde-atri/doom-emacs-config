@@ -69,12 +69,12 @@
 (setq org-agenda-files '("~/org/roam/agenda/"))
 
 (after! org
-  (add-hook 'org-mode-hook
-            (lambda ()
-              (face-remap-add-relative 'default :family "Overpass")))
-  (set-face-attribute 'org-block nil :family "Terminess Nerd Font Mono")
-  (set-face-attribute 'org-block-begin-line nil :family "Terminess Nerd Font Mono")
-  (set-face-attribute 'org-block-end-line nil :family "Terminess Nerd Font Mono")
+  ;; (add-hook 'org-mode-hook
+  ;;           (lambda ()
+  ;;             (face-remap-add-relative 'default :family "Iosevka Aile")))
+  ;; (set-face-attribute 'org-block nil :family "JetBrains Mono")
+  ;; (set-face-attribute 'org-block-begin-line nil :family "JetBrains Mono")
+  ;; (set-face-attribute 'org-block-end-line nil :family "JetBrains Mono")
   (set-face-attribute 'org-table nil :inherit 'fixed-pitch)
   (set-face-attribute 'org-formula nil :inherit 'fixed-pitch)
   (set-face-attribute 'org-code nil :inherit '(shadow fixed-pitch))
@@ -95,15 +95,15 @@
                   (org-level-5 . 1.0)
                   (org-level-6 . 1.0)
                   (org-level-7 . 1.0)
-                  (org-level-8 . 1.0)))
-    (set-face-attribute (car face) nil
-                        :font "Iosevka Aile"
-                        :weight 'medium
-                        :height (cdr face)))
-  (set-face-attribute 'org-document-title nil
-                      :font "Iosevka Aile"
-                      :weight 'bold
-                      :height 1.3))
+                  (org-level-8 . 1.0)))))
+  ;;   (set-face-attribute (car face) nil
+  ;;                       :font "Iosevka Aile"
+  ;;                       :weight 'medium
+  ;;                       :height (cdr face)))
+  ;; (set-face-attribute 'org-document-title nil
+  ;;                     :font "Iosevka Aile"
+  ;;                     :weight 'bold
+  ;;                     :height 1.3))
 
 (after! org
   (add-hook 'org-mode-hook
@@ -158,9 +158,12 @@
 (after! org-roam
   (setq org-roam-dailies-directory "daily/"
         org-roam-dailies-capture-templates
-        '(("d" "default" entry "* %<%H:%M>: %?"
-           :ifnew (file+head "%<%Y-%m-%d>.org"
-                             "#+title: %<%Y-%m-%d>\n")))))
+        '(("t" "titled daily" entry "* %<%H:%M>: %?"
+           :target (file+head "%<%Y-%m-%d>.org"
+                              "#+title: %<%Y-%m-%d> %^{Title}\n"))
+          ("d" "date only" entry "* %<%H:%M>: %?"
+           :target (file+head "%<%Y-%m-%d>.org"
+                              "#+title: %<%Y-%m-%d>\n")))))
 
 (setq org-modern-table-vertical 1)
 (setq org-modern-table t)
@@ -206,6 +209,26 @@
      (map! :map corfu-map
            :gi "TAB" #'corfu-insert
            :gi [tab] #'corfu-insert))
+
+(use-package! astro-ts-mode
+  :mode "\\.astro\\'"
+  :config
+  (dolist (source '((astro "https://github.com/virchau13/tree-sitter-astro")
+                    (css "https://github.com/tree-sitter/tree-sitter-css")
+                    (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")))
+    (add-to-list 'treesit-language-source-alist source))
+  (add-hook 'astro-ts-mode-hook #'eglot-ensure))
+
+(after! eglot
+  (defclass +eglot-astro (eglot-lsp-server) ()
+    :documentation "Astro LSP with TypeScript resolved from project node_modules.")
+
+  (cl-defmethod eglot-initialization-options ((server +eglot-astro))
+    (let* ((root (project-root (eglot--project server)))
+           (tsdk (expand-file-name "node_modules/typescript/lib" root)))
+      `(:typescript (:tsdk ,tsdk))))
+
+  (set-eglot-client! '(astro-ts-mode) '(+eglot-astro "astro-ls" "--stdio")))
 
 (after! rustic
   (setq-default rustic-indent-offset 4))
