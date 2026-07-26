@@ -206,6 +206,7 @@
 ;; (setq +corfu-want-ret-to-confirm t)
 (after! corfu
      (setq corfu-preselect 'first)
+     (setq corfu-popupinfo-delay '(0.1 . 0.1))
      (map! :map corfu-map
            :gi "TAB" #'corfu-insert
            :gi [tab] #'corfu-insert))
@@ -230,6 +231,24 @@
 
   (set-eglot-client! '(astro-ts-mode) '(+eglot-astro "astro-ls" "--stdio")))
 
+;; Icons!
+(after! nerd-icons
+  ;; File-extension icons (dired, treemacs, completion, ibuffer)
+  (add-to-list 'nerd-icons-extension-icon-alist
+               '("astro" nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange))
+  (add-to-list 'nerd-icons-extension-icon-alist
+               '("mdx" nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow))
+
+  ;; Major-mode icons (doom-modeline)
+  (add-to-list 'nerd-icons-mode-icon-alist
+               '(astro-ts-mode nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange)
+               '(markdown-mode nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow)))
+
+(after! eglot
+  (add-to-list 'eglot-server-programs
+               '((js-mode js-ts-mode rjsx-mode typescript-mode tsx-ts-mode)
+                 . ("tsc" "--lsp" "--stdio"))))
+
 (after! rustic
   (setq-default rustic-indent-offset 4))
 
@@ -238,11 +257,11 @@
 ;;   (setq lsp-rust-analyzer-cargo-watch-command "clippy"))
 
 ;; EGLOT
-(after! eglot
-  (setq-default eglot-workspace-configuration
-                '(:rust-analyzer
-                  (:check
-                   (:command "clippy")))))
+;; (after! eglot
+;;   (setq-default eglot-workspace-configuration
+;;                 '(:rust-analyzer
+;;                   (:check
+;;                    (:command "clippy")))))
 
 (add-load-path! "vendor/crates.el")
 (require 'crates)
