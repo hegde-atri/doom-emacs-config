@@ -1,15 +1,4 @@
 ;;; $DOOMDIR/packages.el -*- lexical-binding: t; no-byte-compile: t -*-
-(package! super-save)
-
-(package! org-fragtog)
-
-(package! mermaid-mode)
-(package! ob-mermaid)
-
-(package! org-roam-ui)
-
-(package! astro-ts-mode
-  :recipe (:build (:not autoloads)))
 
 ;; To install a package:
 ;;
@@ -62,3 +51,11 @@
 ;; (unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
+
+;; Notes
+(package! denote)
+(package! consult-denote)
+(package! denote-journal)
+
+;; Themes
+(package! kanagawa-themes)

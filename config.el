@@ -1,288 +1,191 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
-(setq user-full-name "Atri Hegde"
-      user-mail-address "atri@example.com")
 
-(after! super-save
-  :init
-  (setq super-save-auto-save-when-idle t)
-  (setq super-save-idle-duration 2)
-  (setq super-save-silent t)
-  ;; But not for remote files
-  (setq super-save-remote-files nil)
-  :config
-  (super-save-mode +1))
+;; [[file:config.org::*Font][Font:1]]
+;; (setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 13.0))
+;; (setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
+(setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
+;; Font:1 ends here
 
-;; super save doesn't work without this...
-(after! org
-  (super-save-mode +1))
+;; [[file:config.org::*Theme][Theme:1]]
+(setq doom-theme 'doom-tomorrow-night)
+;; Theme:1 ends here
 
-;; Save files quicker/easier
-(map! :leader
-      :desc "Save Buffer" "SPC" #'save-buffer)
+;; [[file:config.org::*Frame transparency][Frame transparency:1]]
+(add-to-list 'default-frame-alist '(alpha-background . 90))
+;; Frame transparency:1 ends here
 
-;; Tab size
-(setq-default tab-width 4)
-
-(setq doom-theme 'doom-dracula)
-
-;; JetBrains Mono
-;; (setq doom-font (font-spec :family "JetBrains Mono" :size 17 :weight 'medium)
-;;       doom-variable-pitch-font (font-spec :family "JetBrains Mono" :sie 17 :weight 'medium))
-;; Terminess Mono
-(setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
-      doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
-
-;; (when (display-graphic-p)
-;;   (doom-big-font-mode t))
-
-;; Default global scroll margin
-(setq-default scroll-margin 7)
-
-;; Apart from these modes which should have a scroll margin of 0
-(dolist (mode '(Info-mode term-mode eshell-mode shell-mode erc-mode vterm-mode comint-mode))
-  (add-hook (intern (format "%s-hook" mode))
-            (lambda () (setq-local scroll-margin 0))))
-
-;; Use relative line numbers
+;; [[file:config.org::*Line numbers][Line numbers:1]]
 (setq display-line-numbers-type 'relative)
+;; Line numbers:1 ends here
 
-(evil-global-set-key 'motion "j" 'evil-next-visual-line)
-(evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+;; [[file:config.org::*Modeline][Modeline:1]]
+(setq display-time-format "%H:%M"
+      display-time-24hr-format t
+      display-time-default-load-average nil)
+(display-time-mode 1)
+(display-battery-mode 1)
 
 (after! doom-modeline
-  (display-battery-mode t)
-  ;; Also have the file icon
-  (setq doom-modeline-major-mode-icon t))
+  (setq doom-modeline-time-icon nil))
+;; Modeline:1 ends here
 
-(setq org-directory "~/org/")
+;; [[file:config.org::*Editing][Editing:1]]
+(setq-default tab-width 4)
+;; Editing:1 ends here
 
-(setq org-log-done 'time)
-(setq org-hide-emphasis-markers t)
-(setq org-startup-with-inline-images t)
-;; (setq org-superstar-headline-bullets-list '("◉" "●" "○" "◆" "●" "○" "◆"))
+;; [[file:config.org::*Scroll margin][Scroll margin:1]]
+(setq-default scroll-margin 7)
+(add-hook! '(Info-mode-hook term-mode-hook eshell-mode-hook shell-mode-hook
+             erc-mode-hook vterm-mode-hook comint-mode-hook)
+  (setq-local scroll-margin 0))
+;; Scroll margin:1 ends here
 
-(after! org
-  (add-hook 'org-mode-hook
-            (lambda ()
-              (setq-local doom-modeline-enable-word-count t))))
+;; [[file:config.org::*Visual line movement][Visual line movement:1]]
+(after! evil
+  (evil-define-motion +my/evil-next-line (count)
+    "Move down one visual line, or COUNT real lines."
+    (if count (evil-next-line count) (evil-next-visual-line)))
 
-(setq org-agenda-files '("~/org/roam/agenda/"))
+  (evil-define-motion +my/evil-previous-line (count)
+    "Move up one visual line, or COUNT real lines."
+    (if count (evil-previous-line count) (evil-previous-visual-line))))
 
-(after! org
-  ;; (add-hook 'org-mode-hook
-  ;;           (lambda ()
-  ;;             (face-remap-add-relative 'default :family "Iosevka Aile")))
-  ;; (set-face-attribute 'org-block nil :family "JetBrains Mono")
-  ;; (set-face-attribute 'org-block-begin-line nil :family "JetBrains Mono")
-  ;; (set-face-attribute 'org-block-end-line nil :family "JetBrains Mono")
-  (set-face-attribute 'org-table nil :inherit 'fixed-pitch)
-  (set-face-attribute 'org-formula nil :inherit 'fixed-pitch)
-  (set-face-attribute 'org-code nil :inherit '(shadow fixed-pitch))
-  (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
-  (set-face-attribute 'org-special-keyword nil
-                      :inherit '(font-lock-comment-face fixed-pitch))
-  (set-face-attribute 'org-meta-line nil
-                      :inherit '(font-lock-comment-face fixed-pitch))
-  (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
-  (set-face-attribute 'line-number nil :inherit 'fixed-pitch)
-  (set-face-attribute 'line-number-current-line nil :inherit 'fixed-pitch))
+(map! :nv "j" #'+my/evil-next-line
+      :nv "k" #'+my/evil-previous-line)
+;; Visual line movement:1 ends here
+
+;; [[file:config.org::*General][General:1]]
+(setq org-directory "~/Documents/Nextcloud/org/"
+      org-agenda-files (list (expand-file-name "agenda/" org-directory)))
 
 (after! org
-  (dolist (face '((org-level-1 . 1.2)
-                  (org-level-2 . 1.1)
-                  (org-level-3 . 1.0)
-                  (org-level-4 . 1.0)
-                  (org-level-5 . 1.0)
-                  (org-level-6 . 1.0)
-                  (org-level-7 . 1.0)
-                  (org-level-8 . 1.0)))))
-  ;;   (set-face-attribute (car face) nil
-  ;;                       :font "Iosevka Aile"
-  ;;                       :weight 'medium
-  ;;                       :height (cdr face)))
-  ;; (set-face-attribute 'org-document-title nil
-  ;;                     :font "Iosevka Aile"
-  ;;                     :weight 'bold
-  ;;                     :height 1.3))
+  (setq org-hide-emphasis-markers t
+        org-startup-with-inline-images t
+        org-src-content-indentation 0
+        org-M-RET-may-split-line '((default . nil))
+        org-insert-heading-respect-content t
+        org-log-done 'time
+        org-log-into-drawer t
+        org-deadline-warning-days 0
+        org-confirm-babel-evaluate nil)
+  ;; <s TAB style block templates
+  (require 'org-tempo))
 
+(add-hook! 'org-mode-hook #'visual-line-mode #'visual-wrap-prefix-mode)
+;; General:1 ends here
+
+;; [[file:config.org::*Typography][Typography:1]]
+(custom-set-faces!
+  '(org-document-title :family "Iosevka Aile" :weight bold :height 1.3)
+  '(org-level-1 :inherit outline-1 :family "Iosevka Aile" :weight bold :height 1.3)
+  '(org-level-2 :inherit outline-2 :family "Iosevka Aile" :weight bold :height 1.2)
+  '(org-level-3 :inherit outline-3 :family "Iosevka Aile" :weight bold :height 1.1)
+  '(org-level-4 :inherit outline-4 :family "Iosevka Aile" :weight bold)
+  '(org-level-5 :inherit outline-5 :family "Iosevka Aile" :weight bold)
+  '(org-level-6 :inherit outline-6 :family "Iosevka Aile" :weight bold)
+  '(org-level-7 :inherit outline-7 :family "Iosevka Aile" :weight bold)
+  '(org-level-8 :inherit outline-8 :family "Iosevka Aile" :weight bold))
+;; Typography:1 ends here
+
+;; [[file:config.org::*Body font][Body font:1]]
+(setq doom-variable-pitch-font (font-spec :family "Iosevka Aile" :size 13.0))
+
+(add-hook 'org-mode-hook #'mixed-pitch-mode)
+(setq +zen-mixed-pitch-modes (remq 'org-mode +zen-mixed-pitch-modes))
+;; Body font:1 ends here
+
+;; [[file:config.org::*Body font][Body font:2]]
+(after! mixed-pitch
+  (setq mixed-pitch-fixed-pitch-faces
+        (seq-remove (lambda (face)
+                      (or (memq face '(org-todo org-done))
+                          (string-prefix-p "org-todo-keyword-"
+                                           (symbol-name face))))
+                    mixed-pitch-fixed-pitch-faces)))
+;; Body font:2 ends here
+
+;; [[file:config.org::*Heading stars][Heading stars:1]]
 (after! org
-  (add-hook 'org-mode-hook
-            #'org-fragtog-mode))
+  (setq org-ellipsis " ▾"))
 
+(after! org-modern
+  (setq org-modern-star nil))
+;; Heading stars:1 ends here
+
+;; [[file:config.org::*Keyboard links][Keyboard links:1]]
 (after! org
-  (plist-put org-format-latex-options :scale 0.85)
-  (setq org-highlight-latex-and-related '(latex))
-  (plist-put org-format-latex-options :background "Transparent"))
+  (org-link-set-parameters
+   "kbd"
+   :face 'help-key-binding
+   :activate-func
+   (lambda (start _end _path bracketp)
+     (when (and bracketp org-link-descriptive)
+       ;; Hide "kbd:"; Org already hides the surrounding brackets.
+       (put-text-property (+ start 2) (+ start 6)
+                          'invisible 'org-link)))))
+;; Keyboard links:1 ends here
 
-(after! org
-  (with-eval-after-load 'ox-latex
-    (add-to-list 'org-latex-classes
-                 '("org-plain-latex"
-                   "\\documentclass{article}
-[NO-DEFAULT-PACKAGES]
-[PACKAGES]
-[EXTRA]"
-                   ("\\section{%s}" . "\\section*{%s}")
-                   ("\\subsection{%s}" . "\\subsection*{%s}")
-                   ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
-                   ("\\paragraph{%s}" . "\\paragraph*{%s}")
-                   ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
-
-  (with-eval-after-load 'ox-latex
-    (add-to-list 'org-latex-classes
-                 '("report"
-                   "\\documentclass{report}"
-                   ("\\chapter{%s}" . "\\section*{%s}")
-                   ("\\section{%s}" . "\\subsection*{%s}")
-                   ("\\subsection{%s}" . "\\subsubsection*{%s}")
-                   ("\\subsubsection{%s}" . "\\paragraph*{%s}")
-                   ("\\paragraph{%s}" . "\\subparagraph*{%s}"))))
-
-  ;; Use PDF Tools for AUCTeX previews and keep rendered PDFs current.
-  (setq TeX-view-program-selection '((output-pdf "PDF Tools"))
-        TeX-view-program-list '(("PDF Tools" "TeX-pdf-tools-sync-view"))
-        TeX-source-correlate-start-server t)
-  (add-hook 'pdf-view-mode-hook #'auto-revert-mode)
-
-  ;; Use minted for source blocks. Requires pygments and shell escape support.
-  (setq org-latex-src-block-backend 'minted
-        org-latex-packages-alist '(("" "minted"))
-        org-latex-pdf-process
-        '("pdflatex -shell-escape -interaction nonstopmode -output-directory build %f"))
-
-  (require 'ox-latex))
-
-(after! org-roam
-  (setq org-roam-directory (file-truename "~/org/roam/")))
-
-(after! org-roam
-  (setq org-roam-dailies-directory "daily/"
-        org-roam-dailies-capture-templates
-        '(("t" "titled daily" entry "* %<%H:%M>: %?"
-           :target (file+head "%<%Y-%m-%d>.org"
-                              "#+title: %<%Y-%m-%d> %^{Title}\n"))
-          ("d" "date only" entry "* %<%H:%M>: %?"
-           :target (file+head "%<%Y-%m-%d>.org"
-                              "#+title: %<%Y-%m-%d>\n")))))
-
-(setq org-modern-table-vertical 1)
-(setq org-modern-table t)
-
-(setq +zen-text-scale 0.9)
-(setq writeroom-width 100)
-(setq writeroom-mode-line t)
-
-(use-package! mermaid-mode
-  :mode "\\.mmd\\'"
+;; [[file:config.org::*Denote][Denote:1]]
+(use-package! denote
+  ;; `denote-dired' is an alias Denote doesn't autoload.
+  :commands denote-dired
+  :hook (dired-mode . denote-dired-mode)
   :config
-  (setq mermaid-mmdc-location (or (executable-find "mmdc") "mmdc")
-        mermaid-output-format ".svg"))
+  (setq denote-directory (expand-file-name "~/Documents/Nextcloud/org/notes")
+        denote-known-keywords '("emacs" "journal" "minutes" "swe")
+        ;; Pick dates with Org's date prompt.
+        denote-date-prompt-use-org-read-date t)
+  (denote-rename-buffer-mode 1))
 
-(use-package! ob-mermaid
-  :after org
+(use-package! consult-denote
+  :after denote
   :config
-  (setq ob-mermaid-cli-path (or (executable-find "mmdc") "mmdc"))
-  (setq org-babel-default-header-args:mermaid
-        '((:results . "file graphics")
-          (:exports . "results")))
-  (add-to-list 'org-src-lang-modes '("mermaid" . mermaid))
-  (org-babel-do-load-languages
-   'org-babel-load-languages
-   (append org-babel-load-languages
-           '((mermaid . t)))))
+  (consult-denote-mode 1))
+;; Denote:1 ends here
 
-(use-package! websocket
-  :after org-roam)
-(use-package! org-roam-ui
-  :after org-roam
+;; [[file:config.org::*Journal][Journal:1]]
+(use-package! denote-journal
+  :commands (denote-journal-new-entry
+             denote-journal-new-or-existing-entry
+             denote-journal-link-or-create-entry)
+  :hook (calendar-mode . denote-journal-calendar-mode)
   :config
-  (setq org-roam-ui-sync-theme t)
-  (setq org-roam-ui-follow t)
-  (setq org-roam-ui-update-on-save t)
-  (setq org-roam-ui-open-on-start t))
+  (setq denote-journal-directory (expand-file-name "journal" denote-directory)
+        denote-journal-keyword "journal"
+        denote-journal-interval 'daily
+        denote-journal-title-format 'day-date-month-year))
+;; Journal:1 ends here
 
-;; (after! corfu
-;;   (setq corfu-preselect 'first))
-;; (setq +corfu-want-ret-to-confirm t)
-(after! corfu
-     (setq corfu-preselect 'first)
-     (setq corfu-popupinfo-delay '(0.1 . 0.1))
-     (map! :map corfu-map
-           :gi "TAB" #'corfu-insert
-           :gi [tab] #'corfu-insert))
+;; [[file:config.org::*Keybindings][Keybindings:1]]
+(map! :leader
+      (:prefix ("n" . "notes")
+       :desc "New note (Denote)"   "n" #'denote
+       :desc "Denote dired"        "d" #'denote-dired
+       :desc "Grep notes"          "g" #'consult-denote-grep
+       :desc "Find note"           "f" #'denote-open-or-create
+       :desc "Journal entry"       "j" #'denote-journal-new-or-existing-entry))
+;; Keybindings:1 ends here
 
-(use-package! astro-ts-mode
-  :mode "\\.astro\\'"
-  :config
-  (dolist (source '((astro "https://github.com/virchau13/tree-sitter-astro")
-                    (css "https://github.com/tree-sitter/tree-sitter-css")
-                    (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")))
-    (add-to-list 'treesit-language-source-alist source))
-  (add-hook 'astro-ts-mode-hook #'eglot-ensure))
+;; [[file:config.org::*Recompile][Recompile:1]]
+(defun +my/recompile-last (&optional edit-command)
+  "Re-run the last compilation, whatever buffer you are in.
+With a prefix argument EDIT-COMMAND, edit the command before running it."
+  (interactive "P")
+  (if-let* ((buf (get-buffer "*compilation*")))
+      (with-current-buffer buf
+        (recompile edit-command))
+    ;; Nothing compiled yet: fall back to a normal compile.
+    (call-interactively #'compile)))
 
-(after! eglot
-  (defclass +eglot-astro (eglot-lsp-server) ()
-    :documentation "Astro LSP with TypeScript resolved from project node_modules.")
+(map! :leader
+      :desc "Recompile last" "c C" #'+my/recompile-last)
+;; Recompile:1 ends here
 
-  (cl-defmethod eglot-initialization-options ((server +eglot-astro))
-    (let* ((root (project-root (eglot--project server)))
-           (tsdk (expand-file-name "node_modules/typescript/lib" root)))
-      `(:typescript (:tsdk ,tsdk))))
+;; [[file:config.org::*Java][Java:1]]
+(add-hook! '(java-mode-local-vars-hook java-ts-mode-local-vars-hook)
+           :append #'lsp!)
+;; Java:1 ends here
 
-  (set-eglot-client! '(astro-ts-mode) '(+eglot-astro "astro-ls" "--stdio")))
-
-;; Icons!
-(after! nerd-icons
-  ;; File-extension icons (dired, treemacs, completion, ibuffer)
-  (add-to-list 'nerd-icons-extension-icon-alist
-               '("astro" nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange))
-  (add-to-list 'nerd-icons-extension-icon-alist
-               '("mdx" nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow))
-
-  ;; Major-mode icons (doom-modeline)
-  (add-to-list 'nerd-icons-mode-icon-alist
-               '(astro-ts-mode nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange)
-               '(markdown-mode nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow)))
-
-(after! eglot
-  (add-to-list 'eglot-server-programs
-               '((js-mode js-ts-mode rjsx-mode typescript-mode tsx-ts-mode)
-                 . ("tsc" "--lsp" "--stdio"))))
-
-(after! rustic
-  (setq-default rustic-indent-offset 4))
-
-;; LSP
-;; (after! lsp-rust
-;;   (setq lsp-rust-analyzer-cargo-watch-command "clippy"))
-
-;; EGLOT
-;; (after! eglot
-;;   (setq-default eglot-workspace-configuration
-;;                 '(:rust-analyzer
-;;                   (:check
-;;                    (:command "clippy")))))
-
-(add-load-path! "vendor/crates.el")
-(require 'crates)
-
-(add-to-list 'auto-mode-alist '("/Cargo\\.toml\\'" . conf-toml-mode))
-
-(defun +doom-enable-crates-mode-maybe ()
-  (when (and buffer-file-name
-             (string= (file-name-nondirectory buffer-file-name) "Cargo.toml"))
-    (crates-mode 1)))
-
-(add-hook 'find-file-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'conf-toml-mode-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'toml-ts-mode-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'toml-mode-hook #'+doom-enable-crates-mode-maybe)
-
-(dolist (buffer (buffer-list))
-  (with-current-buffer buffer
-    (+doom-enable-crates-mode-maybe)))
-
-(with-eval-after-load 'python
-  (set-eglot-client! '(python-mode python-ts-mode) '("ty" "server")))
-(with-eval-after-load 'python
-  (set-formatter! 'ruff :modes '(python-mode python-ts-mode)))
+;; [[file:config.org::*Remote files (TRAMP)][Remote files (TRAMP):1]]
+(setq diff-hl-disable-on-remote t)
+;; Remote files (TRAMP):1 ends here

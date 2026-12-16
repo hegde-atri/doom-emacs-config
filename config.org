@@ -1,512 +1,374 @@
 #+title: Doom Emacs Config
-#+author: Atri Hegde
-#+startup: overview latexpreview
+#+property: header-args:emacs-lisp :tangle yes :comments link
+#+startup: overview
 
-* Table of Contents :TOC:
-- [[#general][General]]
-  - [[#user-information][User Information]]
-  - [[#auto-save-buffers][Auto save buffers]]
-  - [[#tab-size][Tab size]]
-- [[#user-interface][User Interface]]
-  - [[#font-and-themes][Font and Themes]]
-  - [[#scale][Scale]]
-  - [[#lines][Lines]]
-  - [[#modeline][Modeline]]
-- [[#org-mode][Org-mode]]
-  - [[#general-1][General]]
-  - [[#agenda][Agenda]]
-  - [[#custom-font-faces][Custom font faces]]
-  - [[#variable-font-sizes][Variable font sizes]]
-  - [[#latex][LaTeX]]
-  - [[#org-roam][Org Roam]]
-  - [[#tables][Tables]]
-  - [[#zen-mode][Zen Mode]]
-  - [[#mermaid-diagrams][Mermaid diagrams]]
-  - [[#org-roam-ui][Org Roam UI]]
-- [[#coding][Coding]]
-  - [[#corfu---completion][Corfu - Completion]]
-  - [[#astro][Astro]]
-  - [[#typescript-7][Typescript 7]]
-  - [[#rust][Rust]]
-  - [[#python][Python]]
-- [[#preludes][Preludes]]
-  - [[#packagesel][Packages.el]]
+This file is tangled into =config.el= by Doom's =:config literate= module, on
+=doom sync= and whenever this file is saved. Edit this file, not =config.el=.
 
-* General
-** User Information
-#+begin_src emacs-lisp
+* Header
+Enable lexical binding for the tangled file.
+
+#+begin_src emacs-lisp :comments no
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
+#+end_src
+
+* Identity
+Used by GPG, email clients, file templates and snippets. Optional.
+
+#+begin_src emacs-lisp :tangle no
 (setq user-full-name "Atri Hegde"
-      user-mail-address "atri@example.com")
+      user-mail-address "iamatrihegde@outlook.com")
 #+end_src
 
-** Auto save buffers
-Auto save all buffers on loss of focus or after 2 seconds idle.
-#+begin_src emacs-lisp :tangle packages.el
-;;; $DOOMDIR/packages.el -*- lexical-binding: t; no-byte-compile: t -*-
-(package! super-save)
-#+end_src
-
+* Appearance
+** Font
+Aporetic Sans Mono at 13pt (the vanilla config's =:height 130=). After a
+change, run =M-x doom/reload-font=.
 
 #+begin_src emacs-lisp
-(after! super-save
-  :init
-  (setq super-save-auto-save-when-idle t)
-  (setq super-save-idle-duration 2)
-  (setq super-save-silent t)
-  ;; But not for remote files
-  (setq super-save-remote-files nil)
-  :config
-  (super-save-mode +1))
-
-;; super save doesn't work without this...
-(after! org
-  (super-save-mode +1))
+;; (setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 13.0))
+;; (setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
+(setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
 #+end_src
 
-Save files quicker/easier
+** Theme
+=doom-tomorrow-night=. Other options: ='doom-badger=, ='kanso-ink= (defined below), or plain Kanagawa
+with ='kanagawa-wave=, ='kanagawa-dragon= or ='kanagawa-lotus=. To follow the
+system light/dark setting, use a pair: =(setq doom-theme '(DARK . LIGHT))=.
+
 #+begin_src emacs-lisp
-;; Save files quicker/easier
-(map! :leader
-      :desc "Save Buffer" "SPC" #'save-buffer)
+(setq doom-theme 'doom-tomorrow-night)
 #+end_src
 
-** Tab size
-#+begin_src emacs-lisp
-;; Tab size
-(setq-default tab-width 4)
+*** Kansō Ink theme
+kanso.nvim's Ink palette on top of =kanagawa-themes='s Wave faces. This tangles
+to =themes/kanso-ink-theme.el=, where Doom looks for user themes.
+
+=kanagawa-themes-custom-colors= doesn't work here. The package reads it while
+the theme file is byte-compiled, so the shipped =kanagawa-wave= has the stock
+colours baked in. This file builds the faces when it loads instead.
+
+#+begin_src emacs-lisp :tangle themes/kanso-ink-theme.el :mkdirp yes :comments no
+;;; kanso-ink-theme.el --- Kansō Ink -*- lexical-binding: t; -*-
+;; Tangled from config.org. Edit that file, not this one.
+
+(require 'kanagawa-themes)
+
+(deftheme kanso-ink "Kansō Ink: kanso.nvim's palette on kanagawa-themes' faces.")
+
+(defconst kanso-ink-colors
+  '(;; UI
+    (fg "#C5C9C7") (fg-dim "#A4A7A4") (fg-reverse "#223249")
+    (bg-dim "#1f1f26") (bg-gutter "#14171d")
+    (bg-m3 "#14171d") (bg-m2 "#14171d") (bg-m1 "#14171d")
+    (bg "#14171d") (bg-p1 "#1f1f26") (bg-p2 "#22262D")
+    (special "#5C6066") (nontext "#5C6066") (whitespace "#4b4e57")
+    (bg-visual "#393B44") (bg-search "#2D4F67")
+    (pmenu-fg "#f2f1ef") (pmenu-fg-sel nil) (pmenu-bg "#14171d")
+    (pmenu-bg-sel "#393B44") (pmenu-bg-sbar "#14171d") (pmenu-bg-thumb "#393B44")
+    (float-fg "#A4A7A4") (float-bg "#14171d")
+    (float-fg-border "#22262D") (float-bg-border "#14171d")
+    ;; Syntax
+    (syn-string "#8a9a7b") (syn-variable nil) (syn-number "#a292a3")
+    (syn-constant "#b6927b") (syn-identifier "#8992a7") (syn-parameter "#909398")
+    (syn-fun "#8ba4b0") (syn-statement "#8992a7") (syn-keyword "#8992a7")
+    (syn-operator "#909398") (syn-preproc "#909398") (syn-type "#8ea4a2")
+    (syn-regex "#c4746e") (syn-deprecated "#717C7C") (syn-comment "#75797f")
+    (syn-punct "#909398") (syn-special-1 "#c4b28a")
+    (syn-special-2 "#8992a7") (syn-special-3 "#8992a7")
+    ;; VCS, diff, diagnostics
+    (vcs-added "#76946A") (vcs-removed "#C34043") (vcs-changed "#DCA561")
+    (diff-add "#2B3328") (diff-delete "#43242B")
+    (diff-change "#252535") (diff-text "#49443C")
+    (diag-ok "#98BB6C") (diag-error "#C34043") (diag-warning "#DCA561")
+    (diag-info "#658594") (diag-hint "#6A9589")
+    ;; Accents
+    (black "#14171d") (red "#c4746e") (green "#8a9a7b") (yellow "#c4b28a")
+    (blue "#8ba4b0") (magenta "#a292a3") (cyan "#8ea4a2") (white "#A4A7A4")
+    (bright-black "#909398") (bright-red "#E46876") (bright-green "#87a987")
+    (bright-yellow "#E6C384") (bright-blue "#7FB4CA") (bright-magenta "#938AA9")
+    (bright-cyan "#7AA89F") (bright-white "#C5C9C7")
+    (extend-color-1 "#b6927b") (extend-color-2 "#b98d7b"))
+  "Kansō Ink palette. Overrides entries in `kanagawa-themes-wave-colors'.")
+
+;; Bind Wave's colours, then Kansō's (later bindings win), and build the face
+;; specs inside that scope at load time.
+(apply #'custom-theme-set-faces 'kanso-ink
+       (eval `(let ,(append kanagawa-themes-wave-colors kanso-ink-colors)
+                (kanagawa-themes--face-specs))
+             t))
+
+(provide-theme 'kanso-ink)
 #+end_src
-* User Interface
-** Font and Themes
-#+begin_src emacs-lisp
-(setq doom-theme 'doom-dracula)
 
-;; JetBrains Mono
-;; (setq doom-font (font-spec :family "JetBrains Mono" :size 17 :weight 'medium)
-;;       doom-variable-pitch-font (font-spec :family "JetBrains Mono" :sie 17 :weight 'medium))
-;; Terminess Mono
-(setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
-      doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
+** Frame transparency
+Slightly see-through background; text stays opaque. Hyprland blurs what shows
+through.
+
+#+begin_src emacs-lisp
+(add-to-list 'default-frame-alist '(alpha-background . 90))
 #+end_src
 
-** Scale
-Turn on big font mode for my HiDPI display
+** Line numbers
+Relative numbers.
+
 #+begin_src emacs-lisp
-;; (when (display-graphic-p)
-;;   (doom-big-font-mode t))
-#+end_src
-
-** Lines
-Custom scroll margin for evil mode.
-#+begin_src emacs-lisp
-;; Default global scroll margin
-(setq-default scroll-margin 7)
-
-;; Apart from these modes which should have a scroll margin of 0
-(dolist (mode '(Info-mode term-mode eshell-mode shell-mode erc-mode vterm-mode comint-mode))
-  (add-hook (intern (format "%s-hook" mode))
-            (lambda () (setq-local scroll-margin 0))))
-
-;; Use relative line numbers
 (setq display-line-numbers-type 'relative)
 #+end_src
 
-Make evil mode scroll to the next visual line.
-#+begin_src emacs-lisp
-(evil-global-set-key 'motion "j" 'evil-next-visual-line)
-(evil-global-set-key 'motion "k" 'evil-previous-visual-line)
-#+end_src
-
 ** Modeline
+24-hour clock and battery in the modeline.
+
 #+begin_src emacs-lisp
+(setq display-time-format "%H:%M"
+      display-time-24hr-format t
+      display-time-default-load-average nil)
+(display-time-mode 1)
+(display-battery-mode 1)
+
 (after! doom-modeline
-  (display-battery-mode t)
-  ;; Also have the file icon
-  (setq doom-modeline-major-mode-icon t))
+  (setq doom-modeline-time-icon nil))
 #+end_src
 
-* Org-mode
+* Editing
+#+begin_src emacs-lisp
+(setq-default tab-width 4)
+#+end_src
+
+** Scroll margin
+Keep 7 lines of context above and below the cursor. Terminals, shells and
+Info set it back to 0.
+
+#+begin_src emacs-lisp
+(setq-default scroll-margin 7)
+(add-hook! '(Info-mode-hook term-mode-hook eshell-mode-hook shell-mode-hook
+             erc-mode-hook vterm-mode-hook comint-mode-hook)
+  (setq-local scroll-margin 0))
+#+end_src
+
+** Visual line movement
+=j= and =k= move by screen (visual) lines in wrapped text. With a count
+(=5j=) they move by real lines, so relative line numbers still work. Only
+normal and visual state, so operators like =dj= stay linewise.
+
+#+begin_src emacs-lisp
+(after! evil
+  (evil-define-motion +my/evil-next-line (count)
+    "Move down one visual line, or COUNT real lines."
+    (if count (evil-next-line count) (evil-next-visual-line)))
+
+  (evil-define-motion +my/evil-previous-line (count)
+    "Move up one visual line, or COUNT real lines."
+    (if count (evil-previous-line count) (evil-previous-visual-line))))
+
+(map! :nv "j" #'+my/evil-next-line
+      :nv "k" #'+my/evil-previous-line)
+#+end_src
+
+* Org
 ** General
-#+begin_src emacs-lisp
-(setq org-directory "~/org/")
-#+end_src
+=org-directory= must be set before Org loads.
 
 #+begin_src emacs-lisp
-(setq org-log-done 'time)
-(setq org-hide-emphasis-markers t)
-(setq org-startup-with-inline-images t)
-;; (setq org-superstar-headline-bullets-list '("◉" "●" "○" "◆" "●" "○" "◆"))
+(setq org-directory "~/Documents/Nextcloud/org/"
+      org-agenda-files (list (expand-file-name "agenda/" org-directory)))
 
 (after! org
-  (add-hook 'org-mode-hook
-            (lambda ()
-              (setq-local doom-modeline-enable-word-count t))))
+  (setq org-hide-emphasis-markers t
+        org-startup-with-inline-images t
+        org-src-content-indentation 0
+        org-M-RET-may-split-line '((default . nil))
+        org-insert-heading-respect-content t
+        org-log-done 'time
+        org-log-into-drawer t
+        org-deadline-warning-days 0
+        org-confirm-babel-evaluate nil)
+  ;; <s TAB style block templates
+  (require 'org-tempo))
+
+(add-hook! 'org-mode-hook #'visual-line-mode #'visual-wrap-prefix-mode)
 #+end_src
 
-** Agenda
-#+begin_src emacs-lisp
-(setq org-agenda-files '("~/org/roam/agenda/"))
-#+end_src
+** Typography
+Org uses two fonts. Body text is Iosevka Aile, a proportional font that is
+easier to read as prose. Code, tables and other parts that need columns to
+line up keep the monospace =doom-font=. Headings and the document title are
+Iosevka Aile in bold, bigger at the top levels.
 
-** Custom font faces
-Keep code-like Org elements aligned by forcing them back to fixed pitch, even when prose uses a variable-pitch face.
-#+begin_src emacs-lisp
-(after! org
-  ;; (add-hook 'org-mode-hook
-  ;;           (lambda ()
-  ;;             (face-remap-add-relative 'default :family "Iosevka Aile")))
-  ;; (set-face-attribute 'org-block nil :family "JetBrains Mono")
-  ;; (set-face-attribute 'org-block-begin-line nil :family "JetBrains Mono")
-  ;; (set-face-attribute 'org-block-end-line nil :family "JetBrains Mono")
-  (set-face-attribute 'org-table nil :inherit 'fixed-pitch)
-  (set-face-attribute 'org-formula nil :inherit 'fixed-pitch)
-  (set-face-attribute 'org-code nil :inherit '(shadow fixed-pitch))
-  (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
-  (set-face-attribute 'org-special-keyword nil
-                      :inherit '(font-lock-comment-face fixed-pitch))
-  (set-face-attribute 'org-meta-line nil
-                      :inherit '(font-lock-comment-face fixed-pitch))
-  (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
-  (set-face-attribute 'line-number nil :inherit 'fixed-pitch)
-  (set-face-attribute 'line-number-current-line nil :inherit 'fixed-pitch))
-#+end_src
-
-** Variable font sizes
-Use a proportional font for Org headings and make higher-level headings stand out without changing the body text size.
-#+begin_src emacs-lisp
-(after! org
-  (dolist (face '((org-level-1 . 1.2)
-                  (org-level-2 . 1.1)
-                  (org-level-3 . 1.0)
-                  (org-level-4 . 1.0)
-                  (org-level-5 . 1.0)
-                  (org-level-6 . 1.0)
-                  (org-level-7 . 1.0)
-                  (org-level-8 . 1.0)))))
-  ;;   (set-face-attribute (car face) nil
-  ;;                       :font "Iosevka Aile"
-  ;;                       :weight 'medium
-  ;;                       :height (cdr face)))
-  ;; (set-face-attribute 'org-document-title nil
-  ;;                     :font "Iosevka Aile"
-  ;;                     :weight 'bold
-  ;;                     :height 1.3))
-#+end_src
-
-** LaTeX
-*** Inline $\LaTeX$ previews
-
-#+begin_src emacs-lisp :tangle packages.el
-(package! org-fragtog)
-#+end_src
+=custom-set-faces!= reapplies these after a theme change. Each level must
+inherit its =outline-N= face: a theme-level face spec replaces the default
+spec, which is where Org gets that inheritance and the theme's colours.
 
 #+begin_src emacs-lisp
-(after! org
-  (add-hook 'org-mode-hook
-            #'org-fragtog-mode))
+(custom-set-faces!
+  '(org-document-title :family "Iosevka Aile" :weight bold :height 1.3)
+  '(org-level-1 :inherit outline-1 :family "Iosevka Aile" :weight bold :height 1.3)
+  '(org-level-2 :inherit outline-2 :family "Iosevka Aile" :weight bold :height 1.2)
+  '(org-level-3 :inherit outline-3 :family "Iosevka Aile" :weight bold :height 1.1)
+  '(org-level-4 :inherit outline-4 :family "Iosevka Aile" :weight bold)
+  '(org-level-5 :inherit outline-5 :family "Iosevka Aile" :weight bold)
+  '(org-level-6 :inherit outline-6 :family "Iosevka Aile" :weight bold)
+  '(org-level-7 :inherit outline-7 :family "Iosevka Aile" :weight bold)
+  '(org-level-8 :inherit outline-8 :family "Iosevka Aile" :weight bold))
 #+end_src
 
-Adjust size of latex previews.
+*** Body font
+=mixed-pitch-mode= sets body text in =doom-variable-pitch-font= and keeps
+fixed-pitch parts in =doom-font=. Doom's zen mode (=SPC t z=) turns
+=mixed-pitch-mode= on when you enter and off when you leave, which would undo
+it in Org, so Org is taken off zen mode's list.
+
 #+begin_src emacs-lisp
-(after! org
-  (plist-put org-format-latex-options :scale 0.85)
-  (setq org-highlight-latex-and-related '(latex))
-  (plist-put org-format-latex-options :background "Transparent"))
+(setq doom-variable-pitch-font (font-spec :family "Iosevka Aile" :size 13.0))
+
+(add-hook 'org-mode-hook #'mixed-pitch-mode)
+(setq +zen-mixed-pitch-modes (remq 'org-mode +zen-mixed-pitch-modes))
 #+end_src
 
-*** LaTeX export
-Keep LaTeX export setup behind Org so it is not loaded during early startup.
-The entries in =org-latex-classes= define named export targets for Org's
-=#+latex_class:= option. =org-plain-latex= gives a minimal article class that
-keeps Org's default package list out of the generated preamble, while =report=
-maps Org heading levels onto the LaTeX sectioning commands used by the report
-document class.
+Doom's zen module also puts the TODO/DONE keyword faces on mixed-pitch's
+monospace list. org-modern draws those keywords as small badges sized to the
+heading, and a monospace font (Terminess especially) renders them badly there.
+Taking them off the list sets the badges in Iosevka Aile, like the heading.
+
+#+begin_src emacs-lisp
+(after! mixed-pitch
+  (setq mixed-pitch-fixed-pitch-faces
+        (seq-remove (lambda (face)
+                      (or (memq face '(org-todo org-done))
+                          (string-prefix-p "org-todo-keyword-"
+                                           (symbol-name face))))
+                    mixed-pitch-fixed-pitch-faces)))
+#+end_src
+
+** Heading stars
+=org +pretty= turns on org-modern, which by default swaps each heading's star
+for a ▶/▼ fold arrow. Keep the plain =*= instead, and mark a folded heading
+with a ▾ at its end. A heading with no ▾ is open.
+
 #+begin_src emacs-lisp
 (after! org
-  (with-eval-after-load 'ox-latex
-    (add-to-list 'org-latex-classes
-                 '("org-plain-latex"
-                   "\\documentclass{article}
-[NO-DEFAULT-PACKAGES]
-[PACKAGES]
-[EXTRA]"
-                   ("\\section{%s}" . "\\section*{%s}")
-                   ("\\subsection{%s}" . "\\subsection*{%s}")
-                   ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
-                   ("\\paragraph{%s}" . "\\paragraph*{%s}")
-                   ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
+  (setq org-ellipsis " ▾"))
 
-  (with-eval-after-load 'ox-latex
-    (add-to-list 'org-latex-classes
-                 '("report"
-                   "\\documentclass{report}"
-                   ("\\chapter{%s}" . "\\section*{%s}")
-                   ("\\section{%s}" . "\\subsection*{%s}")
-                   ("\\subsection{%s}" . "\\subsubsection*{%s}")
-                   ("\\subsubsection{%s}" . "\\paragraph*{%s}")
-                   ("\\paragraph{%s}" . "\\subparagraph*{%s}"))))
-
-  ;; Use PDF Tools for AUCTeX previews and keep rendered PDFs current.
-  (setq TeX-view-program-selection '((output-pdf "PDF Tools"))
-        TeX-view-program-list '(("PDF Tools" "TeX-pdf-tools-sync-view"))
-        TeX-source-correlate-start-server t)
-  (add-hook 'pdf-view-mode-hook #'auto-revert-mode)
-
-  ;; Use minted for source blocks. Requires pygments and shell escape support.
-  (setq org-latex-src-block-backend 'minted
-        org-latex-packages-alist '(("" "minted"))
-        org-latex-pdf-process
-        '("pdflatex -shell-escape -interaction nonstopmode -output-directory build %f"))
-
-  (require 'ox-latex))
+(after! org-modern
+  (setq org-modern-star nil))
 #+end_src
 
-** Org Roam
-#+begin_src emacs-lisp
-(after! org-roam
-  (setq org-roam-directory (file-truename "~/org/roam/")))
-#+end_src
-
-*** Org Roam Daily
-#+begin_src emacs-lisp
-(after! org-roam
-  (setq org-roam-dailies-directory "daily/"
-        org-roam-dailies-capture-templates
-        '(("t" "titled daily" entry "* %<%H:%M>: %?"
-           :target (file+head "%<%Y-%m-%d>.org"
-                              "#+title: %<%Y-%m-%d> %^{Title}\n"))
-          ("d" "date only" entry "* %<%H:%M>: %?"
-           :target (file+head "%<%Y-%m-%d>.org"
-                              "#+title: %<%Y-%m-%d>\n")))))
-#+end_src
-
-** Tables
-#+begin_src emacs-lisp
-(setq org-modern-table-vertical 1)
-(setq org-modern-table t)
-#+end_src
-
-** Zen Mode
-#+begin_src emacs-lisp
-(setq +zen-text-scale 0.9)
-(setq writeroom-width 100)
-(setq writeroom-mode-line t)
-#+end_src
-
-** Mermaid diagrams
-Get the mermaid packages and intialise them so that I can create mermaid files in org mode.
-#+begin_src emacs-lisp :tangle packages.el
-(package! mermaid-mode)
-(package! ob-mermaid)
-#+end_src
+** Keyboard links
+Links like =[[kbd:C-c C-v]]= show as a key binding, with the =kbd:= prefix
+hidden.
 
 #+begin_src emacs-lisp
-(use-package! mermaid-mode
-  :mode "\\.mmd\\'"
+(after! org
+  (org-link-set-parameters
+   "kbd"
+   :face 'help-key-binding
+   :activate-func
+   (lambda (start _end _path bracketp)
+     (when (and bracketp org-link-descriptive)
+       ;; Hide "kbd:"; Org already hides the surrounding brackets.
+       (put-text-property (+ start 2) (+ start 6)
+                          'invisible 'org-link)))))
+#+end_src
+
+* Denote
+Notes live in =notes/= under the Org directory.
+
+#+begin_src emacs-lisp
+(use-package! denote
+  ;; `denote-dired' is an alias Denote doesn't autoload.
+  :commands denote-dired
+  :hook (dired-mode . denote-dired-mode)
   :config
-  (setq mermaid-mmdc-location (or (executable-find "mmdc") "mmdc")
-        mermaid-output-format ".svg"))
+  (setq denote-directory (expand-file-name "~/Documents/Nextcloud/org/notes")
+        denote-known-keywords '("emacs" "journal" "minutes" "swe")
+        ;; Pick dates with Org's date prompt.
+        denote-date-prompt-use-org-read-date t)
+  (denote-rename-buffer-mode 1))
 
-(use-package! ob-mermaid
-  :after org
+(use-package! consult-denote
+  :after denote
   :config
-  (setq ob-mermaid-cli-path (or (executable-find "mmdc") "mmdc"))
-  (setq org-babel-default-header-args:mermaid
-        '((:results . "file graphics")
-          (:exports . "results")))
-  (add-to-list 'org-src-lang-modes '("mermaid" . mermaid))
-  (org-babel-do-load-languages
-   'org-babel-load-languages
-   (append org-babel-load-languages
-           '((mermaid . t)))))
+  (consult-denote-mode 1))
 #+end_src
 
-** Org Roam UI
-#+begin_src emacs-lisp :tangle packages.el
-(package! org-roam-ui)
-#+end_src
+** Journal
+Daily entries in =notes/journal/=.
+
 #+begin_src emacs-lisp
-(use-package! websocket
-  :after org-roam)
-(use-package! org-roam-ui
-  :after org-roam
+(use-package! denote-journal
+  :commands (denote-journal-new-entry
+             denote-journal-new-or-existing-entry
+             denote-journal-link-or-create-entry)
+  :hook (calendar-mode . denote-journal-calendar-mode)
   :config
-  (setq org-roam-ui-sync-theme t)
-  (setq org-roam-ui-follow t)
-  (setq org-roam-ui-update-on-save t)
-  (setq org-roam-ui-open-on-start t))
+  (setq denote-journal-directory (expand-file-name "journal" denote-directory)
+        denote-journal-keyword "journal"
+        denote-journal-interval 'daily
+        denote-journal-title-format 'day-date-month-year))
 #+end_src
 
-* Coding
-** Corfu - Completion
-Use [[kbd:][RET]] to accept completion
-#+begin_src emacs-lisp
-;; (after! corfu
-;;   (setq corfu-preselect 'first))
-;; (setq +corfu-want-ret-to-confirm t)
-(after! corfu
-     (setq corfu-preselect 'first)
-     (setq corfu-popupinfo-delay '(0.1 . 0.1))
-     (map! :map corfu-map
-           :gi "TAB" #'corfu-insert
-           :gi [tab] #'corfu-insert))
-#+end_src
+** Keybindings
+The vanilla config's =SPC n= keys. They replace Doom's defaults for =SPC n n=
+(=org-capture=, still on =SPC X=) and =SPC n f= (find file in notes).
 
-** Astro
-#+begin_src emacs-lisp :tangle packages.el
-(package! astro-ts-mode
-  :recipe (:build (:not autoloads)))
-#+end_src
+=SPC n f= uses =denote-open-or-create=: it lists every note at once and
+filters as you type, and it offers to make a new note when nothing matches.
+=consult-denote-find= only searches once you've typed a few characters.
 
 #+begin_src emacs-lisp
-(use-package! astro-ts-mode
-  :mode "\\.astro\\'"
-  :config
-  (dolist (source '((astro "https://github.com/virchau13/tree-sitter-astro")
-                    (css "https://github.com/tree-sitter/tree-sitter-css")
-                    (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")))
-    (add-to-list 'treesit-language-source-alist source))
-  (add-hook 'astro-ts-mode-hook #'eglot-ensure))
-
-(after! eglot
-  (defclass +eglot-astro (eglot-lsp-server) ()
-    :documentation "Astro LSP with TypeScript resolved from project node_modules.")
-
-  (cl-defmethod eglot-initialization-options ((server +eglot-astro))
-    (let* ((root (project-root (eglot--project server)))
-           (tsdk (expand-file-name "node_modules/typescript/lib" root)))
-      `(:typescript (:tsdk ,tsdk))))
-
-  (set-eglot-client! '(astro-ts-mode) '(+eglot-astro "astro-ls" "--stdio")))
+(map! :leader
+      (:prefix ("n" . "notes")
+       :desc "New note (Denote)"   "n" #'denote
+       :desc "Denote dired"        "d" #'denote-dired
+       :desc "Grep notes"          "g" #'consult-denote-grep
+       :desc "Find note"           "f" #'denote-open-or-create
+       :desc "Journal entry"       "j" #'denote-journal-new-or-existing-entry))
 #+end_src
+
+* Programming
+** Recompile
+=recompile= from a source buffer uses /that/ buffer's =compile-command=, which
+dir-locals can make per-file. Running it inside =*compilation*= instead reuses
+the command that last ran. =SPC c C= does that, as =SPC l C= did in the vanilla
+config. =SPC u SPC c C= edits the command first.
 
 #+begin_src emacs-lisp
-;; Icons!
-(after! nerd-icons
-  ;; File-extension icons (dired, treemacs, completion, ibuffer)
-  (add-to-list 'nerd-icons-extension-icon-alist
-               '("astro" nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange))
-  (add-to-list 'nerd-icons-extension-icon-alist
-               '("mdx" nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow))
+(defun +my/recompile-last (&optional edit-command)
+  "Re-run the last compilation, whatever buffer you are in.
+With a prefix argument EDIT-COMMAND, edit the command before running it."
+  (interactive "P")
+  (if-let* ((buf (get-buffer "*compilation*")))
+      (with-current-buffer buf
+        (recompile edit-command))
+    ;; Nothing compiled yet: fall back to a normal compile.
+    (call-interactively #'compile)))
 
-  ;; Major-mode icons (doom-modeline)
-  (add-to-list 'nerd-icons-mode-icon-alist
-               '(astro-ts-mode nerd-icons-devicon "nf-dev-astro" :face nerd-icons-orange)
-               '(markdown-mode nerd-icons-octicon "nf-oct-markdown" :face nerd-icons-yellow)))
+(map! :leader
+      :desc "Recompile last" "c C" #'+my/recompile-last)
 #+end_src
-** Typescript 7
-Use the go-lang based implementation of typescript.
+
+** Java
+Doom's =java= module only starts a language server with lsp-mode, not Eglot,
+so start Eglot here. =jdtls= comes from each project's direnv/flake.
+
 #+begin_src emacs-lisp
-(after! eglot
-  (add-to-list 'eglot-server-programs
-               '((js-mode js-ts-mode rjsx-mode typescript-mode tsx-ts-mode)
-                 . ("tsc" "--lsp" "--stdio"))))
+(add-hook! '(java-mode-local-vars-hook java-ts-mode-local-vars-hook)
+           :append #'lsp!)
 #+end_src
 
-** Rust
-Use 4 spaces for tabs.
+* Remote files (TRAMP)
+Keep =diff-hl= off for remote files and directories. In a remote dired buffer
+=diff-hl-dired-mode= runs async =git status= over TRAMP, which re-enters TRAMP
+mid-command ("Forbidden reentrant call of Tramp") and can freeze Emacs. Doom's
+=vc-gutter= hook only checks this variable, which is nil by default.
+
 #+begin_src emacs-lisp
-(after! rustic
-  (setq-default rustic-indent-offset 4))
+(setq diff-hl-disable-on-remote t)
 #+end_src
 
-Enable clippy
-#+begin_src emacs-lisp
-;; LSP
-;; (after! lsp-rust
-;;   (setq lsp-rust-analyzer-cargo-watch-command "clippy"))
-
-;; EGLOT
-;; (after! eglot
-;;   (setq-default eglot-workspace-configuration
-;;                 '(:rust-analyzer
-;;                   (:check
-;;                    (:command "clippy")))))
-#+end_src
-
-Show latest crate versions in Cargo.toml
-#+begin_src emacs-lisp
-(add-load-path! "vendor/crates.el")
-(require 'crates)
-
-(add-to-list 'auto-mode-alist '("/Cargo\\.toml\\'" . conf-toml-mode))
-
-(defun +doom-enable-crates-mode-maybe ()
-  (when (and buffer-file-name
-             (string= (file-name-nondirectory buffer-file-name) "Cargo.toml"))
-    (crates-mode 1)))
-
-(add-hook 'find-file-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'conf-toml-mode-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'toml-ts-mode-hook #'+doom-enable-crates-mode-maybe)
-(add-hook 'toml-mode-hook #'+doom-enable-crates-mode-maybe)
-
-(dolist (buffer (buffer-list))
-  (with-current-buffer buffer
-    (+doom-enable-crates-mode-maybe)))
-#+end_src
-
-** Python
-Use =ty= for LSP and =ruff= for formatting
-#+begin_src emacs-lisp
-(with-eval-after-load 'python
-  (set-eglot-client! '(python-mode python-ts-mode) '("ty" "server")))
-(with-eval-after-load 'python
-  (set-formatter! 'ruff :modes '(python-mode python-ts-mode)))
-#+end_src
-
-* Preludes
-** Packages.el
-#+begin_src emacs-lisp :tangle packages.el
-;; To install a package:
-;;
-;;   1. Declare them here in a `package!' statement,
-;;   2. Run 'doom sync' in the shell,
-;;   3. Restart Emacs.
-;;
-;; Use 'C-h f package\!' to look up documentation for the `package!' macro.
-
-
-;; To install SOME-PACKAGE from MELPA, ELPA or emacsmirror:
-;; (package! some-package)
-
-;; To install a package directly from a remote git repo, you must specify a
-;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
-;; https://github.com/radian-software/straight.el#the-recipe-format
-;; (package! another-package
-;;   :recipe (:host github :repo "username/repo"))
-
-;; If the package you are trying to install does not contain a PACKAGENAME.el
-;; file, or is located in a subdirectory of the repo, you'll need to specify
-;; `:files' in the `:recipe':
-;; (package! this-package
-;;   :recipe (:host github :repo "username/repo"
-;;            :files ("some-file.el" "src/lisp/*.el")))
-
-;; If you'd like to disable a package included with Doom, you can do so here
-;; with the `:disable' property:
-;; (package! builtin-package :disable t)
-
-;; You can override the recipe of a built in package without having to specify
-;; all the properties for `:recipe'. These will inherit the rest of its recipe
-;; from Doom or MELPA/ELPA/Emacsmirror:
-;; (package! builtin-package :recipe (:nonrecursive t))
-;; (package! builtin-package-2 :recipe (:repo "myfork/package"))
-
-;; Specify a `:branch' to install a package from a particular branch or tag.
-;; This is required for some packages whose default branch isn't 'master' (which
-;; our package manager can't deal with; see radian-software/straight.el#279)
-;; (package! builtin-package :recipe (:branch "develop"))
-
-;; Use `:pin' to specify a particular commit to install.
-;; (package! builtin-package :pin "1a2b3c4d5e")
-
-
-;; Doom's packages are pinned to a specific commit and updated from release to
-;; release. The `unpin!' macro allows you to unpin single packages...
-;; (unpin! pinned-package)
-;; ...or multiple packages
-;; (unpin! pinned-package another-pinned-package)
-;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
-;; (unpin! t)
-#+end_src
+* Notes
+- Wrap package settings in =(after! PACKAGE ...)=, or Doom's defaults may
+  override them. Exceptions: file/directory variables, variables that must be
+  set before the package loads, and Doom variables (=doom-*=, =+*=).
+- Helpers: =load!=, =add-load-path!=, =map!=. Press =K= on a symbol for docs,
+  =gd= to jump to its definition.
