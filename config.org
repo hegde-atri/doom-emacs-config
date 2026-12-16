@@ -27,8 +27,8 @@ change, run =M-x doom/reload-font=.
 
 #+begin_src emacs-lisp
 ;; (setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 13.0))
-;; (setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
-(setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
+(setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
+;; (setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
 #+end_src
 
 ** Theme
@@ -268,6 +268,114 @@ hidden.
        ;; Hide "kbd:"; Org already hides the surrounding brackets.
        (put-text-property (+ start 2) (+ start 6)
                           'invisible 'org-link)))))
+#+end_src
+
+** Agenda
+*** Now line and time grid
+Org picks the look of the now line and the time grid when it loads: =← now ───=
+and =┄┄┄= if Emacs has a graphical frame, plain dashes if not. The Emacs daemon
+loads Org before any frame exists, so it always got the dashes. Set the
+graphical versions directly.
+
+#+begin_src emacs-lisp
+(after! org-agenda
+  (setq org-agenda-current-time-string
+        "← now ───────────────────────────────────────────────"
+        org-agenda-time-grid
+        '((daily today require-timed)
+          (800 1000 1200 1400 1600 1800 2000)
+          " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")))
+#+end_src
+
+*** Columns
+Every agenda line starts with fixed-width columns, so the TODO keywords line
+up:
+
+- =%-12.12:c= :: the category (file name), cut to fit, so =Text Processing=
+  shows as =Text Proces:= instead of pushing the line right. A space follows
+  it.
+- =%-12t= :: the time. Org's default =%?-12t= drops the column on untimed
+  entries, which shifted them left.
+- =%-12s= :: the =Scheduled:= or =Deadline:= label, reserved even when empty.
+
+#+begin_src emacs-lisp
+(after! org-agenda
+  (setf (alist-get 'agenda org-agenda-prefix-format)
+        " %i %-12.12:c %-12t%-12s"))
+#+end_src
+
+*** Calendar events
+=calendar.org= is written by samaya-sync and stores each event as a
+=DEADLINE=. After the agenda is built:
+
+- A calendar event is dropped when an entry with the same day, time and title
+  is already shown. The same event is often on several calendars, and a task
+  scheduled in another file is synced back as an event. Entries from your own
+  files win over their calendar copies.
+- Calendar events titled =(no title)= are dropped. They are busy blocks with
+  nothing to read.
+- Calendar events lose the =Deadline:= label, so they read as events.
+
+Only date views (=SPC n a=, =a=) are affected; the TODO list is left alone.
+
+#+begin_src emacs-lisp
+(defvar +my/org-agenda-calendar-category "calendar"
+  "Agenda category of the events samaya-sync writes to calendar.org.")
+
+(defvar +my/org-agenda-hidden-event-titles '("(no title)")
+  "Calendar events with one of these titles are left out of the agenda.")
+
+(defun +my/org-agenda--calendar-line-p ()
+  "Non-nil if the agenda line at point is a calendar event."
+  (equal (get-text-property (point) 'org-category)
+         +my/org-agenda-calendar-category))
+
+(defun +my/org-agenda--entry-key ()
+  "Return (DAY TIME TITLE) for the dated agenda entry at point, or nil."
+  (when-let* ((day (get-text-property (point) 'day))
+              (marker (get-text-property (point) 'org-marker))
+              ((buffer-live-p (marker-buffer marker))))
+    (list day
+          (get-text-property (point) 'time-of-day)
+          (org-with-point-at marker (org-get-heading t t t t)))))
+
+(defun +my/org-agenda--hide-deadline-label ()
+  "Blank out the \"Deadline:\" label on the agenda line at point."
+  (when (equal (get-text-property (point) 'type) "deadline")
+    (save-excursion
+      (when (search-forward (string-trim (car org-agenda-deadline-leaders))
+                            (line-end-position) t)
+        (put-text-property (match-beginning 0) (match-end 0) 'display
+                           (make-string (- (match-end 0) (match-beginning 0))
+                                        ?\s))))))
+
+(defun +my/org-agenda-tidy-calendar-h ()
+  "Drop duplicate and untitled calendar events and their \"Deadline:\" labels."
+  (let ((inhibit-read-only t)
+        (seen (make-hash-table :test #'equal)))
+    (save-excursion
+      ;; Pass 1: remember every entry from your own files.
+      (goto-char (point-min))
+      (while (not (eobp))
+        (unless (+my/org-agenda--calendar-line-p)
+          (when-let* ((key (+my/org-agenda--entry-key)))
+            (puthash key t seen)))
+        (forward-line 1))
+      ;; Pass 2: keep the first copy of each titled calendar event.
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let ((key (and (+my/org-agenda--calendar-line-p)
+                        (+my/org-agenda--entry-key))))
+          (cond ((null key) (forward-line 1))
+                ((or (gethash key seen)
+                     (member (nth 2 key) +my/org-agenda-hidden-event-titles))
+                 (delete-region (line-beginning-position)
+                                (min (point-max) (1+ (line-end-position)))))
+                (t (puthash key t seen)
+                   (+my/org-agenda--hide-deadline-label)
+                   (forward-line 1))))))))
+
+(add-hook 'org-agenda-finalize-hook #'+my/org-agenda-tidy-calendar-h)
 #+end_src
 
 * Denote

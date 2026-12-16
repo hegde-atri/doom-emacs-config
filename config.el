@@ -2,8 +2,8 @@
 
 ;; [[file:config.org::*Font][Font:1]]
 ;; (setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 13.0))
-;; (setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
-(setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
+(setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 13.0))
+;; (setq doom-font (font-spec :family "Terminess Nerd Font" :size 13.0))
 ;; Font:1 ends here
 
 ;; [[file:config.org::*Theme][Theme:1]]
@@ -124,6 +124,82 @@
        (put-text-property (+ start 2) (+ start 6)
                           'invisible 'org-link)))))
 ;; Keyboard links:1 ends here
+
+;; [[file:config.org::*Now line and time grid][Now line and time grid:1]]
+(after! org-agenda
+  (setq org-agenda-current-time-string
+        "← now ───────────────────────────────────────────────"
+        org-agenda-time-grid
+        '((daily today require-timed)
+          (800 1000 1200 1400 1600 1800 2000)
+          " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")))
+;; Now line and time grid:1 ends here
+
+;; [[file:config.org::*Columns][Columns:1]]
+(after! org-agenda
+  (setf (alist-get 'agenda org-agenda-prefix-format)
+        " %i %-12.12:c %-12t%-12s"))
+;; Columns:1 ends here
+
+;; [[file:config.org::*Calendar events][Calendar events:1]]
+(defvar +my/org-agenda-calendar-category "calendar"
+  "Agenda category of the events samaya-sync writes to calendar.org.")
+
+(defvar +my/org-agenda-hidden-event-titles '("(no title)")
+  "Calendar events with one of these titles are left out of the agenda.")
+
+(defun +my/org-agenda--calendar-line-p ()
+  "Non-nil if the agenda line at point is a calendar event."
+  (equal (get-text-property (point) 'org-category)
+         +my/org-agenda-calendar-category))
+
+(defun +my/org-agenda--entry-key ()
+  "Return (DAY TIME TITLE) for the dated agenda entry at point, or nil."
+  (when-let* ((day (get-text-property (point) 'day))
+              (marker (get-text-property (point) 'org-marker))
+              ((buffer-live-p (marker-buffer marker))))
+    (list day
+          (get-text-property (point) 'time-of-day)
+          (org-with-point-at marker (org-get-heading t t t t)))))
+
+(defun +my/org-agenda--hide-deadline-label ()
+  "Blank out the \"Deadline:\" label on the agenda line at point."
+  (when (equal (get-text-property (point) 'type) "deadline")
+    (save-excursion
+      (when (search-forward (string-trim (car org-agenda-deadline-leaders))
+                            (line-end-position) t)
+        (put-text-property (match-beginning 0) (match-end 0) 'display
+                           (make-string (- (match-end 0) (match-beginning 0))
+                                        ?\s))))))
+
+(defun +my/org-agenda-tidy-calendar-h ()
+  "Drop duplicate and untitled calendar events and their \"Deadline:\" labels."
+  (let ((inhibit-read-only t)
+        (seen (make-hash-table :test #'equal)))
+    (save-excursion
+      ;; Pass 1: remember every entry from your own files.
+      (goto-char (point-min))
+      (while (not (eobp))
+        (unless (+my/org-agenda--calendar-line-p)
+          (when-let* ((key (+my/org-agenda--entry-key)))
+            (puthash key t seen)))
+        (forward-line 1))
+      ;; Pass 2: keep the first copy of each titled calendar event.
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let ((key (and (+my/org-agenda--calendar-line-p)
+                        (+my/org-agenda--entry-key))))
+          (cond ((null key) (forward-line 1))
+                ((or (gethash key seen)
+                     (member (nth 2 key) +my/org-agenda-hidden-event-titles))
+                 (delete-region (line-beginning-position)
+                                (min (point-max) (1+ (line-end-position)))))
+                (t (puthash key t seen)
+                   (+my/org-agenda--hide-deadline-label)
+                   (forward-line 1))))))))
+
+(add-hook 'org-agenda-finalize-hook #'+my/org-agenda-tidy-calendar-h)
+;; Calendar events:1 ends here
 
 ;; [[file:config.org::*Denote][Denote:1]]
 (use-package! denote
