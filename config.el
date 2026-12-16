@@ -29,8 +29,11 @@
 ;; (setq doom-font (font-spec :family "JetBrains Mono" :size 17 :weight 'medium)
 ;;       doom-variable-pitch-font (font-spec :family "JetBrains Mono" :sie 17 :weight 'medium))
 ;; Terminess Mono
-(setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
-      doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
+;; (setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
+;;       doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
+;; Aporetic
+(setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 17 :weight 'medium)
+      doom-variable-pitch-font (font-spec :family "AporeticSansMonoNerdFont" :size 17 :weight 'medium))
 
 ;; (when (display-graphic-p)
 ;;   (doom-big-font-mode t))
@@ -46,15 +49,15 @@
 ;; Use relative line numbers
 (setq display-line-numbers-type 'relative)
 
-(evil-global-set-key 'motion "j" 'evil-next-visual-line)
-(evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+;; (evil-global-set-key 'motion "j" 'evil-next-visual-line)
+;; (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
 
 (after! doom-modeline
   (display-battery-mode t)
   ;; Also have the file icon
   (setq doom-modeline-major-mode-icon t))
 
-(setq org-directory "~/org/")
+(setq org-directory "~/Documents/Nextcloud/org")
 
 (setq org-log-done 'time)
 (setq org-hide-emphasis-markers t)
@@ -66,7 +69,9 @@
             (lambda ()
               (setq-local doom-modeline-enable-word-count t))))
 
-(setq org-agenda-files '("~/org/roam/agenda/"))
+(setq org-agenda-files (list (expand-file-name "agenda/" org-directory)))
+(setq org-log-done 'time)
+(setq org-log-into-drawer t)
 
 (after! org
   ;; (add-hook 'org-mode-hook
@@ -247,7 +252,7 @@
 (after! eglot
   (add-to-list 'eglot-server-programs
                '((js-mode js-ts-mode rjsx-mode typescript-mode tsx-ts-mode)
-                 . ("tsc" "--lsp" "--stdio"))))
+                 . ("tsgo" "--lsp" "--stdio"))))
 
 (after! rustic
   (setq-default rustic-indent-offset 4))

@@ -85,8 +85,12 @@ Save files quicker/easier
 ;; (setq doom-font (font-spec :family "JetBrains Mono" :size 17 :weight 'medium)
 ;;       doom-variable-pitch-font (font-spec :family "JetBrains Mono" :sie 17 :weight 'medium))
 ;; Terminess Mono
-(setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
-      doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
+;; (setq doom-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium)
+;;       doom-variable-pitch-font (font-spec :family "Terminess Nerd Font Mono" :size 17 :weight 'medium))
+;; Aporetic
+(setq doom-font (font-spec :family "AporeticSansMonoNerdFont" :size 17 :weight 'medium)
+      doom-variable-pitch-font (font-spec :family "AporeticSansMonoNerdFont" :size 17 :weight 'medium))
+
 #+end_src
 
 ** Scale
@@ -113,8 +117,8 @@ Custom scroll margin for evil mode.
 
 Make evil mode scroll to the next visual line.
 #+begin_src emacs-lisp
-(evil-global-set-key 'motion "j" 'evil-next-visual-line)
-(evil-global-set-key 'motion "k" 'evil-previous-visual-line)
+;; (evil-global-set-key 'motion "j" 'evil-next-visual-line)
+;; (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
 #+end_src
 
 ** Modeline
@@ -128,7 +132,7 @@ Make evil mode scroll to the next visual line.
 * Org-mode
 ** General
 #+begin_src emacs-lisp
-(setq org-directory "~/org/")
+(setq org-directory "~/Documents/Nextcloud/org")
 #+end_src
 
 #+begin_src emacs-lisp
@@ -145,7 +149,10 @@ Make evil mode scroll to the next visual line.
 
 ** Agenda
 #+begin_src emacs-lisp
-(setq org-agenda-files '("~/org/roam/agenda/"))
+(setq org-agenda-files (list (expand-file-name "agenda/" org-directory)))
+(setq org-log-done 'time)
+(setq org-log-into-drawer t)
+
 #+end_src
 
 ** Custom font faces
@@ -400,7 +407,7 @@ Use the go-lang based implementation of typescript.
 (after! eglot
   (add-to-list 'eglot-server-programs
                '((js-mode js-ts-mode rjsx-mode typescript-mode tsx-ts-mode)
-                 . ("tsc" "--lsp" "--stdio"))))
+                 . ("tsgo" "--lsp" "--stdio"))))
 #+end_src
 
 ** Rust
