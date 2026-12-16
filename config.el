@@ -158,7 +158,7 @@
 
 ;; [[file:config.org::*Keybindings][Keybindings:1]]
 (map! :leader
-      (:prefix ("n" . "notes")
+      (:prefix "n"
        :desc "New note (Denote)"   "n" #'denote
        :desc "Denote dired"        "d" #'denote-dired
        :desc "Grep notes"          "g" #'consult-denote-grep

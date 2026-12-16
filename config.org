@@ -315,9 +315,13 @@ The vanilla config's =SPC n= keys. They replace Doom's defaults for =SPC n n=
 filters as you type, and it offers to make a new note when nothing matches.
 =consult-denote-find= only searches once you've typed a few characters.
 
+The prefix is a plain ="n"=, with no description. =(:prefix ("n" . "notes"))=
+would bind =SPC n= to a new, empty keymap and drop all of Doom's other notes
+keys. Doom already labels =SPC n= "notes".
+
 #+begin_src emacs-lisp
 (map! :leader
-      (:prefix ("n" . "notes")
+      (:prefix "n"
        :desc "New note (Denote)"   "n" #'denote
        :desc "Denote dired"        "d" #'denote-dired
        :desc "Grep notes"          "g" #'consult-denote-grep
